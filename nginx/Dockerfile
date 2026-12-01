@@ -6,4 +6,4 @@ RUN apk del \
       nginx-module-image-filter \
       nginx-module-njs \
       nginx-module-xslt \
- && apk upgrade --no-cache
+  && apk upgrade --no-cache --ignore nginx
