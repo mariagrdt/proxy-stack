@@ -60,3 +60,14 @@ services:
       - ./signal/data/nginx-relay:/usr/conf.d
     command: "/bin/sh -c 'while :; do sleep 6h & wait $${!}; /usr/sbin/nginx -s reload; done & /usr/sbin/nginx -c /usr/conf.d/nginx.conf -g \"daemon off;\"'"
   
+
+  node-exporter:
+    image: quay.io/prometheus/node-exporter:v1.13.1
+    restart: unless-stopped
+    network_mode: host
+    pid: host 
+    volumes:
+      - /:/host:ro,rslave # Only read the disk information , rslave-> we can directly see changes
+    command: 
+      - "--path.rootfs=/host" # looking for the /host of this machine, no in the container
+      - "--web.listen-address=127.0.0.1:9100" # We can read the web-page with metrics (for Prometheus) only on this computer
