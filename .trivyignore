@@ -23,6 +23,18 @@ CVE-2025-47273 exp:2026-12-15
 CVE-2026-97687 exp:2026-12-15
 CVE-2026-97689 exp:2026-12-15
 
+
+# --- busybox + openssl in certbot/certbot:v5.10.0 (Alpine 3.23 base layer) ---
+# What:   busybox httpd information disclosure; two openssl QUIC (HTTP/3) denial-of-service bugs.
+# Here:   not exploitable: busybox httpd is never started, and certbot does not use QUIC
+#         (it talks to Let's Encrypt over plain HTTPS).
+# Fix:    busybox 1.37.0-r31 and openssl 3.5.10-r0 exist in Alpine, but the certbot image is not rebuilt yet.
+# Remove: when Renovate proposes a rebuilt certbot image.
+CVE-2026-140044 exp:2026-12-17
+CVE-2026-107494 exp:2026-12-17
+CVE-2026-124709 exp:2026-12-17
+
+
 # --- nineseconds/mtg:2 (latest release already used) ---
 # Go dependencies (golang.org/x/crypto, golang.org/x/net) are compiled into
 # the upstream binary. Fixed module versions exist, but no mtg release uses
@@ -45,4 +57,5 @@ CVE-2026-39821 exp:2026-12-31
 CVE-2026-46600 exp:2026-12-31
 CVE-2026-78661 exp:2026-12-31
 CVE-2026-78669 exp:2026-12-31
+
 
