@@ -22,7 +22,6 @@ CVE-2025-47273 exp:2027-02-15
 # --- busybox in certbot/certbot:v5.11.0 (Alpine 3.23 base layer) ---
 # What:   busybox httpd information disclosure
 # Here:   not exploitable: busybox httpd is never started
-#         (it talks to Let's Encrypt over plain HTTPS).
 # Fix:    busybox 1.37.0-r31 exists in Alpine, but the certbot image is not rebuilt yet.
 # Remove: when Renovate proposes a rebuilt certbot image.
 CVE-2026-140044 exp:2027-01-17
