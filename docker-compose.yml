@@ -1,5 +1,5 @@
 services:
-  
+
 
   # MAIN NGINX (ENTER POINT)
 
@@ -30,15 +30,15 @@ services:
     volumes:
       - ./certbot/conf:/etc/letsencrypt
     entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done;'"
-  
-  
+
+
   # CONFIG MTPROXY (Telegram)
 
   mtproxy:
-    image: nineseconds/mtg:2@sha256:9553495b5216cbe6b238e88ce8a3d43ef582e4dc45fcdd7a14d54497500f5d4f
+    build: ./mtproxy
     restart: unless-stopped
     command: simple-run -i prefer-ipv4 0.0.0.0:3128 ${MTG_SECRET}
-  
+
   # CONFIG SIGNAL
 
   nginx-terminate:
@@ -50,7 +50,7 @@ services:
       - ./signal/data/nginx-terminate:/usr/conf.d
       - ./certbot/conf:/etc/letsencrypt:ro
     command: "/bin/sh -c 'while :; do sleep 6h & wait $${!}; /usr/sbin/nginx -s reload; done & /usr/sbin/nginx -c /usr/conf.d/nginx.conf -g \"daemon off;\"'"
-  
+
   nginx-relay:
     build: ./nginx
     image: proxy-nginx
@@ -59,15 +59,4 @@ services:
     volumes:
       - ./signal/data/nginx-relay:/usr/conf.d
     command: "/bin/sh -c 'while :; do sleep 6h & wait $${!}; /usr/sbin/nginx -s reload; done & /usr/sbin/nginx -c /usr/conf.d/nginx.conf -g \"daemon off;\"'"
-  
-
-  node-exporter:
-    image: quay.io/prometheus/node-exporter:v1.13.1
-    restart: unless-stopped
-    network_mode: host
-    pid: host 
-    volumes:
-      - /:/host:ro,rslave # Only read the disk information , rslave-> we can directly see changes
-    command: 
-      - "--path.rootfs=/host" # looking for the /host of this machine, no in the container
-      - "--web.listen-address=127.0.0.1:9100" # We can read the web-page with metrics (for Prometheus) only on this computer
+    
