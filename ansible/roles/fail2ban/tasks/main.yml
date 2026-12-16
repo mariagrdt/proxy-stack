@@ -1,0 +1,44 @@
+---
+# Ban IPs that fail SSH login too many times (on the custom SSH port)
+
+- name: Install fail2ban
+  ansible.builtin.apt:
+    name: fail2ban
+    state: present
+
+- name: Configure fail2ban for SSH
+  ansible.builtin.copy:
+    mode: "0644"
+    dest: /etc/fail2ban/jail.local
+    content: |
+      [sshd]
+      enabled  = true
+      port     = {{ ansible_port }}
+      backend  = systemd
+      maxretry = 5
+      findtime = 10m
+      bantime  = 1h
+
+      # Each new ban of the same IP lasts longer: 1h, 2h, 4h.... up to 1 week
+      bantime.increment   = true
+      bantime.multipliers = 1 2 4 8 16 32 64
+      bantime.maxtime     = 1w
+      bantime.rndtime     = 10m
+
+  notify: Restart fail2ban
+
+- name: Keep fail2ban ban history for 7 days
+  ansible.builtin.copy:
+    mode: "0644"
+    dest: /etc/fail2ban/fail2ban.local
+    content: |
+      [Definition]
+      # Must be >= bantime.maxtime, otherwise repeat offenders are forgotten
+      dbpurgeage = 7d
+  notify: Restart fail2ban
+
+- name: Start fail2ban and enable it at boot
+  ansible.builtin.service:
+    name: fail2ban
+    state: started
+    enabled: true
