@@ -32,7 +32,7 @@ jobs:
 
       - name: Scan configuration (compose, Dockerfiles)
         run: |
-          docker run --rm -v "$PWD:/repo" aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb config \
+          docker run --rm -v "$PWD:/repo" aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 config \
             --ignorefile /repo/.trivyignore \
             --severity HIGH,CRITICAL --exit-code 1 /repo
 
@@ -47,7 +47,7 @@ jobs:
               -v "$RUNNER_TEMP/trivy-cache:/root/.cache/trivy" \
               -v "$PWD:/repo:ro" \
               -v /var/run/docker.sock:/var/run/docker.sock \
-              aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb image \
+              aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image \
               --scanners vuln,secret \
               --ignorefile /repo/.trivyignore \
               --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$img" || fail=1
