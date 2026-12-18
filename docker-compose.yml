@@ -5,7 +5,7 @@ services:
 
   nginx:
     build: ./images/nginx
-    image: proxy-nginx
+    image: ghcr.io/mariagrdt/proxy-nginx:${IMAGE_TAG:-latest}
 
     restart: unless-stopped
     volumes:
@@ -26,6 +26,7 @@ services:
 
   certbot:
     build: ./images/certbot
+    image: ghcr.io/mariagrdt/proxy-certbot:${IMAGE_TAG:-latest}
     restart: unless-stopped
     volumes:
       - ./certbot/conf:/etc/letsencrypt
@@ -36,6 +37,7 @@ services:
 
   mtproxy:
     build: ./images/mtproxy
+    image: ghcr.io/mariagrdt/proxy-mtproxy:${IMAGE_TAG:-latest}
     restart: unless-stopped
     command: simple-run -i prefer-ipv4 0.0.0.0:3128 ${MTG_SECRET}
 
@@ -43,7 +45,7 @@ services:
 
   nginx-terminate:
     build: ./images/nginx
-    image: proxy-nginx
+    image: ghcr.io/mariagrdt/proxy-nginx:${IMAGE_TAG:-latest}
 
     restart: unless-stopped
     volumes:
@@ -53,7 +55,7 @@ services:
 
   nginx-relay:
     build: ./images/nginx
-    image: proxy-nginx
+    image: ghcr.io/mariagrdt/proxy-nginx:${IMAGE_TAG:-latest}
 
     restart: unless-stopped
     volumes:

@@ -3,34 +3,39 @@ name: deploy
 on:
   push:
     branches: [main]
-  pull_request: 
+  pull_request:
     branches: [main]
   schedule:
     - cron: '0 3 * * *' # scan every night at 3 a.m
-  workflow_dispatch: 
+  workflow_dispatch:
 
 
 jobs:
-  validate: 
+  validate:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write   # allows pushing to ghcr.io
+    env:
+      IMAGE_TAG: ${{ github.sha }}   # every image is tagged with the commit
     steps:
       - name: Get the code
         uses: actions/checkout@v7
-        with: 
+        with:
           fetch-depth: 0 # all history on github
-      
+
       - name: Scan for leaked secrets
-        run:  docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 detect --source=/repo --no-banner --redact
+        run:  docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0@sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854 detect --source=/repo --no-banner --redact
 
       - name: Check docker-compose.yml
         run:  docker compose --env-file .env_example config --quiet
-      
+
       - name: Scan configuration (compose, Dockerfiles)
         run: |
-          docker run --rm -v "$PWD:/repo" aquasec/trivy:0.76.2 config \
+          docker run --rm -v "$PWD:/repo" aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb config \
             --ignorefile /repo/.trivyignore \
             --severity HIGH,CRITICAL --exit-code 1 /repo
-      
+
       - name: Scan images for vulnerabilities
         run: |
           mkdir -p "$RUNNER_TEMP/trivy-cache"
@@ -42,14 +47,14 @@ jobs:
               -v "$RUNNER_TEMP/trivy-cache:/root/.cache/trivy" \
               -v "$PWD:/repo:ro" \
               -v /var/run/docker.sock:/var/run/docker.sock \
-              aquasec/trivy:0.76.2 image \
+              aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb image \
               --scanners vuln,secret \
               --ignorefile /repo/.trivyignore \
               --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$img" || fail=1
             echo "::endgroup::"
           done
           exit $fail
-  
+
       - name: Check the Nginx template
         run: |
           docker compose --env-file .env_example run --rm --no-deps -T --entrypoint sh nginx -c '
@@ -64,6 +69,22 @@ jobs:
           pipx install ansible-lint
           ansible-galaxy collection install community.general --force
           cd ansible && ansible-lint playbook.yml
+      - name: Log in to GitHub Container Registry
+        if : github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push the scanned images
+        if: github.event_name == 'push'
+        run: |
+          docker compose --env-file .env_example push
+          for img in $(docker compose --env-file .env_example config --images | sort -u); do
+            docker tag "$img" "${img%:*}:latest"
+            docker push "${img%:*}:latest"
+          done
 
   deploy:
     needs: validate
@@ -78,18 +99,18 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
           ssh-keyscan -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts
-      
+
       - name: Deploying the VPS
         run: |
           ssh -i ~/.ssh/id_deploy -p "${{ secrets.VPS_PORT }}" \
             "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
             "cd ~/proxy-stack && git pull --ff-only && docker compose up -d --build && docker compose restart nginx && docker compose ps"
-      
-    # Up to 6 tries: Nginx has just restarted 
+
+    # Up to 6 tries: Nginx has just restarted
     # -connect: the VPS / -servername: the SNI used by Nginx to route
     # -verify_hostname: the certificate must match this domain
       - name: Check services answer
-        env: 
+        env:
           HOST: ${{ secrets.VPS_HOST }}
           SIGNAL_DOMAIN: ${{ secrets.SIGNAL_DOMAIN }}
           MTPROXY_DOMAIN: ${{ secrets.MTPROXY_DOMAIN }}
