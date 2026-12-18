@@ -128,8 +128,8 @@ The server removes the outer layer only. It can never read messages.
 - **One entry point.** Only Nginx publishes ports. Docker bypasses UFW for published ports, so a single published service keeps the firewall meaningful.
 - **No secret and no private domain in the repository.** The camouflage domain must stay private: knowing it would reveal which connections are Telegram. Secrets and domains live in an Ansible Vault file (AES-256). The compose file and the Nginx config only contain `${VARIABLES}`; the Nginx config is a template that the official image fills at startup (`envsubst`).
 - **Images pinned as `tag@digest`** (e.g. `nginx:stable-alpine@sha256:…`). Docker only uses the digest, so a moved tag can never silently change what runs, and what runs is exactly what Trivy scanned. The tag is for humans, and it tells Renovate which line of releases to follow. The trade-off: pinned images stop receiving patches on their own, so Renovate proposes each update as a pull request (see below).
-- **Remove what is not used, instead of ignoring its vulnerabilities.** The official Nginx image ships 5 optional modules (XSLT, njs, image-filter, GeoIP, ACME) and the libraries they need. My config loads none of them. [`nginx/Dockerfile`](nginx/Dockerfile) starts from the official image (pinned by digest) and removes them with `apk del`, which also drops their libraries (libxml2, libxslt, gd, libpng…). It then runs `apk upgrade` to apply Alpine patches without waiting for the official image to be rebuilt. The trade-off: two builds on different days can contain different package versions, so the build is less reproducible. Every build is scanned by Trivy before it can be deployed.
-- **Rebuild what upstream does not patch.** The latest mtg release (MTProxy) embeds outdated Go modules (`golang.org/x/net`, `golang.org/x/crypto`) that have known vulnerabilities; fixed versions exist, but no release uses them yet. Instead of only adding exceptions, [`mtproxy/Dockerfile`](mtproxy/Dockerfile) clones mtg at a pinned tag, bumps the module to a fixed version and compiles a static binary into a minimal `distroless` image that runs as non-root. The trade-offs: I now own this build, and module versions are pinned by hand (Renovate does not read versions inside a `RUN` line). Pinning is deliberate: an earlier version used `@latest` for one module, and the build broke a few days later when a new release required a newer version of the other one.
+- **Remove what is not used, instead of ignoring its vulnerabilities.** The official Nginx image ships 5 optional modules (XSLT, njs, image-filter, GeoIP, ACME) and the libraries they need. My config loads none of them. [`images/nginx/Dockerfile`](images/nginx/Dockerfile) starts from the official image (pinned by digest) and removes them with `apk del`, which also drops their libraries (libxml2, libxslt, gd, libpng…). It then runs `apk upgrade` to apply Alpine patches without waiting for the official image to be rebuilt. The trade-off: two builds on different days can contain different package versions, so the build is less reproducible. Every build is scanned by Trivy before it can be deployed.
+- **Rebuild what upstream does not patch.** The latest mtg release (MTProxy) embeds outdated Go modules (`golang.org/x/net`, `golang.org/x/crypto`) that have known vulnerabilities; fixed versions exist, but no release uses them yet. Instead of only adding exceptions, [`images/mtproxy/Dockerfile`](images/mtproxy/Dockerfile) clones mtg at a pinned tag, bumps the module to a fixed version and compiles a static binary into a minimal `distroless` image that runs as non-root. The trade-offs: I now own this build, and module versions are pinned by hand (Renovate does not read versions inside a `RUN` line). Pinning is deliberate: an earlier version used `@latest` for one module, and the build broke a few days later when a new release required a newer version of the other one.
 - **No Nginx logs** (`access_log off`, and `error_log /dev/null` on port 443). The users rely on this service for their privacy; without logs, debugging port 443 means turning them back on temporarily.
 - **Right-sized.** One VPS doesn't need Kubernetes or Terraform. I use Terraform and Ansible on AWS in another project; here the value is in Ansible and Compose.
 
@@ -234,11 +234,12 @@ The vault password file lives **outside the repository** (`~/.ansible/vault_pass
 ```
 .
 ├── docker-compose.yml          # the whole stack
+├── images/                     # my own images, built by Compose and scanned by Trivy
+│   ├── nginx/Dockerfile        # official image minus unused modules, plus Alpine patches
+│   ├── mtproxy/Dockerfile      # mtg built from source with updated Go modules, distroless, non-root
+│   └── certbot/Dockerfile      # official image plus Alpine patches
 ├── nginx/
-│   ├── Dockerfile              # official image minus unused modules, plus Alpine patches
 │   └── nginx.conf.template     # main entry point (SNI routing), filled at startup
-├── mtproxy/
-│   └── Dockerfile              # mtg built from source with updated Go modules, distroless, non-root
 ├── signal/                     # Signal TLS Proxy configs (+ upstream MIT license)
 ├── ansible/
 │   ├── ansible.cfg             # inventory + vault password file, run from this folder

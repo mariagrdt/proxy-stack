@@ -3,7 +3,7 @@
 # why the risk is acceptable, and an expiry date to force a review.
 # =====================================================================
 
-# --- nginx/Dockerfile ---
+# --- images/nginx/Dockerfile ---
 # Nginx needs root to open port 443, like the official image.
 # The processes that handle the traffic run as the "nginx" user.
 DS-0002 exp:2027-03-01

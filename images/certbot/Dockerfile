@@ -1,0 +1,2 @@
+FROM certbot/certbot:v5.12.1@sha256:413b8d8eecba42541b89c2e0fa9bcc858ac110447371a7f4fd79b789283344dc
+RUN apk upgrade --no-cache

@@ -4,7 +4,7 @@ services:
   # MAIN NGINX (ENTER POINT)
 
   nginx:
-    build: ./nginx
+    build: ./images/nginx
     image: proxy-nginx
 
     restart: unless-stopped
@@ -25,7 +25,7 @@ services:
 # CERTIFICATES (Let's Encrypt, shared)
 
   certbot:
-    image: certbot/certbot:v5.12.0@sha256:dcbbd3a80e18b7f36b2c901ccacf48902a6403feab191f8cc9807a106bd0b52c
+    build: ./images/certbot
     restart: unless-stopped
     volumes:
       - ./certbot/conf:/etc/letsencrypt
@@ -35,14 +35,14 @@ services:
   # CONFIG MTPROXY (Telegram)
 
   mtproxy:
-    build: ./mtproxy
+    build: ./images/mtproxy
     restart: unless-stopped
     command: simple-run -i prefer-ipv4 0.0.0.0:3128 ${MTG_SECRET}
 
   # CONFIG SIGNAL
 
   nginx-terminate:
-    build: ./nginx
+    build: ./images/nginx
     image: proxy-nginx
 
     restart: unless-stopped
@@ -52,11 +52,10 @@ services:
     command: "/bin/sh -c 'while :; do sleep 6h & wait $${!}; /usr/sbin/nginx -s reload; done & /usr/sbin/nginx -c /usr/conf.d/nginx.conf -g \"daemon off;\"'"
 
   nginx-relay:
-    build: ./nginx
+    build: ./images/nginx
     image: proxy-nginx
 
     restart: unless-stopped
     volumes:
       - ./signal/data/nginx-relay:/usr/conf.d
     command: "/bin/sh -c 'while :; do sleep 6h & wait $${!}; /usr/sbin/nginx -s reload; done & /usr/sbin/nginx -c /usr/conf.d/nginx.conf -g \"daemon off;\"'"
-    
