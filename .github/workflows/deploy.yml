@@ -66,6 +66,8 @@ jobs:
       - name: Lint the Ansible playbook
         continue-on-error: true
         run: |
+          mkdir -p ~/.ansible
+          echo "dummy" > ~/.ansible/vault_pass   # ansible.cfg expects this file; no vault in the repo, so any value works
           pipx install ansible-lint
           ansible-galaxy collection install community.general --force
           cd ansible && ansible-lint playbook.yml
@@ -89,6 +91,9 @@ jobs:
   deploy:
     needs: validate
     if: github.event_name == 'push'
+    concurrency:
+      group: deploy-vps
+      cancel-in-progress: false # wait the end of precedent
     runs-on: ubuntu-latest
     steps:
       - name: Preparing the key
