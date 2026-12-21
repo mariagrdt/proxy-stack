@@ -2,7 +2,20 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
   "timezone": "Europe/Paris",
-  "schedule": ["before 6am"],
+  "schedule": ["before 6am on monday"],
+  "packageRules": [
+    {
+      "description": "Low risk: merged automatically when the CI is green",
+      "matchUpdateTypes": ["digest", "pin", "pinDigest", "patch"],
+      "groupName": "low-risk updates",
+      "automerge": true
+    },
+    {
+      "description": "Minor updates grouped in a single PR to review",
+      "matchUpdateTypes": ["minor"],
+      "groupName": "minor updates"
+    }
+  ],
   "dependencyDashboardApproval": false,
   "customManagers": [
     {
