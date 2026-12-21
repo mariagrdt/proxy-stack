@@ -20,7 +20,7 @@ jobs:
       IMAGE_TAG: ${{ github.sha }}   # every image is tagged with the commit
     steps:
       - name: Get the code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0 # all history on github
 
@@ -71,7 +71,7 @@ jobs:
           cd ansible && ansible-lint playbook.yml
       - name: Log in to GitHub Container Registry
         if : github.event_name == 'push'
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
