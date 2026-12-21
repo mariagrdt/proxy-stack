@@ -17,7 +17,7 @@ Self-hosted proxies that give my family (5 users) reliable access to **Signal** 
 | Secrets in **Ansible Vault** | ✅ No secret or private domain in the repository |
 | **CI/CD** (GitHub Actions): validate, then deploy | ✅ Validates every pull request; deploys on every push to `main` |
 | **Vulnerability scanning** (Trivy): blocks fixable HIGH/CRITICAL, documented exceptions | ✅ Running on every pull request, every push and every night |
-| **Renovate**: update PRs for image digests and GitHub Actions (replaced Dependabot) | ✅ Configured |
+| **Renovate**: weekly, grouped update PRs for images and GitHub Actions; low-risk updates automerged when the CI is green (replaced Dependabot) | ✅ Configured |
 | **Xray** (VLESS-REALITY) | 🚧 Next |
 | v1 (hand-built server) | Archived as an OVH snapshot after 6+ months in production |
 
@@ -184,18 +184,30 @@ Nginx is restarted on every deployment because `docker compose up -d` does not d
 | Setting | Why |
 |---|---|
 | `config:recommended` | Detects Docker Compose images, the `FROM` line of the Dockerfile and GitHub Actions, and updates digests |
-| `schedule: before 6am` (Paris time) | Update PRs are opened at night and already scanned when I look at them |
+| `helpers:pinGitHubActionDigests` | GitHub Actions are pinned by commit digest, like the images |
+| Custom regex manager | Also tracks the images started with `docker run` in the workflow (gitleaks, Trivy), which no built-in manager reads |
+| `schedule: before 6am on monday` (Paris time) | One batch of updates a week instead of a trickle of PRs every day |
+| `packageRules`: digest, pin and patch updates grouped, `automerge: true` | Low-risk updates are merged by Renovate itself, **only if the CI is green** |
+| `packageRules`: minor updates grouped | One PR to review for all minor updates; major updates keep their own PR |
 | `dependencyDashboardApproval: false` | PRs are opened directly; the dependency dashboard still lists everything Renovate tracks |
 
 The three Nginx services share one image built from one Dockerfile, so a single PR updates all of them.
 
 ```
-New image or new digest → Renovate opens a PR
+New image or new digest → Renovate opens a PR (grouped, Monday morning)
   → validate runs on the PR (gitleaks, Trivy, nginx -t); deploy is skipped
-  → I review and merge → push to main → validate + deploy to the VPS
+  → low risk (digest, pin, patch): Renovate merges it if validate is green
+    minor / major: I review and merge
+  → push to main → validate + deploy to the VPS
 ```
 
-**Control stays with me.** Renovate never merges or deploys. Every update goes through the same checks as my own changes, and only a merge into `main` reaches the server.
+**Why automerge some updates.** At first, I merged every PR by hand. With one PR per image and per action, that became a daily chore, and merging several PRs in a row started several deployments at once, which collided on the server. Now:
+
+- **Only low-risk updates are automatic.** A new digest or a patch release rarely changes behaviour, and it often carries security fixes: waiting for me only leaves the vulnerability running longer. Minor and major updates still wait for my review.
+- **The CI is the gate.** Renovate merges only when gitleaks, the Trivy scans and `nginx -t` pass; a red check leaves the PR open for me.
+- **One deployment at a time.** The deploy job uses a `concurrency` group: a second deployment waits for the first one to finish instead of running in parallel.
+
+The trade-off: an automerged update reaches production without a human looking at it. I accept it because the update has passed the same checks as my own changes, and because what is automerged is limited to the smallest kind of change.
 
 **A new digest is not always a fix.** The rebuilt Nginx image still shipped a vulnerable `libxml2`: the fix existed in Alpine, but the official image had not been rebuilt with it. I first added short-lived, documented exceptions (libxml2 is only used by modules my config does not load). When libxml2 blocked the pipeline for the third time in a week, I treated the cause instead of the symptom: my own Nginx image no longer contains libxml2 at all, and these exceptions are gone.
 
