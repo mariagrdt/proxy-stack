@@ -25,7 +25,7 @@ jobs:
           fetch-depth: 0 # all history on github
 
       - name: Scan for leaked secrets
-        run:  docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0@sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854 detect --source=/repo --no-banner --redact
+        run:  docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f detect --source=/repo --no-banner --redact
 
       - name: Check docker-compose.yml
         run:  docker compose --env-file .env_example config --quiet
